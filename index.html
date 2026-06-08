@@ -14,7 +14,7 @@
 
         * {
             box-sizing: border-box;
-            touch-action: manipulation; /* Optimiza clics en móvil v2*/
+            touch-action: manipulation;
         }
 
         body {
@@ -33,10 +33,9 @@
         header h1 { font-size: 1.4rem; margin: 5px 0; }
         header p { font-size: 0.85rem; margin: 0; color: #666; }
 
-        /* Contenedor flexible adaptable a pantallas chicas */
         .container {
             display: flex;
-            flex-direction: column; /* Columna en móvil, fila en PC */
+            flex-direction: column;
             gap: 12px;
             max-width: 1200px;
             margin: 0 auto;
@@ -46,7 +45,6 @@
             .container { flex-direction: row; }
         }
 
-        /* Panel de controles superior/izquierdo */
         .panel-controles {
             flex: 1;
             background: white;
@@ -70,23 +68,31 @@
             background: #e6fcf5;
             border-left: 5px solid #0ca678;
             padding: 10px;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: bold;
-            margin: 10px 0;
+            margin: 10px 0 5px 0;
             text-align: center;
         }
 
-        /* Contenedor de botones de materiales */
+        .caja-polinómica {
+            background: #e8f7ff;
+            border-left: 5px solid #1c7ed6;
+            padding: 10px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            margin: 0 0 10px 0;
+            text-align: center;
+        }
+
         .paleta {
-            display: flex;
-            justify-content: space-between;
-            gap: 5px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
             margin-bottom: 10px;
         }
 
         .btn-pieza {
-            flex: 1;
-            padding: 8px 2px;
+            padding: 10px 4px;
             font-size: 0.8rem;
             font-weight: bold;
             cursor: pointer;
@@ -96,7 +102,8 @@
             text-align: center;
         }
         .bp-x2 { border-bottom: 4px solid var(--x2-color); }
-        .bp-x  { border-bottom: 4px solid var(--x-color); }
+        .bp-xv { border-bottom: 4px solid var(--x-color); }
+        .bp-xh { border-bottom: 4px solid var(--x-color); border-right: 4px solid var(--x-color); }
         .bp-1  { border-bottom: 4px solid var(--1-color); }
 
         .acciones-inferiores {
@@ -125,13 +132,12 @@
             font-size: 0.9rem;
         }
 
-        /* Tablero de Trabajo */
         .tablero-multiplicacion {
             flex: 2;
             background: white;
             background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
             background-size: 10px 10px;
-            height: 380px; /* Altura controlada para pantallas móviles */
+            height: 380px;
             border: 2px solid #cbd5e1;
             border-radius: 8px;
             position: relative;
@@ -151,7 +157,6 @@
             color: #495057;
         }
 
-        /* Figuras geométricas redimensionadas para móvil */
         .figura {
             position: absolute;
             border: 1px solid #222;
@@ -161,12 +166,11 @@
             font-weight: bold;
             color: #000;
             user-select: none;
-            /* CRITICAL: Evita que el celular intente hacer scroll al arrastrar la pieza */
             touch-action: none; 
             box-shadow: 1px 1px 4px rgba(0,0,0,0.2);
+            transition: top 0.2s ease, left 0.2s ease;
         }
 
-        /* Escala adaptada (Módulo básico: 30px, Variable x: 80px) */
         .f-x2 { width: 80px; height: 80px; background: var(--x2-color); }
         .f-x  { width: 30px; height: 80px; background: var(--x-color); }
         .f-x-horizontal { width: 80px; height: 30px; background: var(--x-color); }
@@ -177,20 +181,24 @@
 
     <header>
         <h1>Multiplicación Polinómica</h1>
-        <p>Toca para añadir piezas. Arrastra y ubica en la grilla.</p>
+        <p>Toca para añadir piezas. Arrastra y se ubicarán automáticamente.</p>
     </header>
 
     <div class="container">
         <div class="panel-controles">
             <button class="btn-reto" onclick="generarNuevoReto()">Siguiente Reto</button>
             <div class="caja-reto">
-                Reto: <span id="texto-reto">...</span>
+                Objetivo: <span id="texto-reto">...</span>
+            </div>
+            <div class="caja-polinómica">
+                Tu Polinomio: <span id="texto-polinomio">0</span>
             </div>
 
             <div class="paleta">
                 <button class="btn-pieza bp-x2" onclick="crearPieza('x2')">+ x²</button>
-                <button class="btn-pieza bp-x" id="btn-add-x" onclick="crearPieza('x')">+ x (Girar)</button>
                 <button class="btn-pieza bp-1" onclick="crearPieza('1')">+ 1</button>
+                <button class="btn-pieza bp-xv" onclick="crearPieza('x-vertical')">+ x (Vertical)</button>
+                <button class="btn-pieza bp-xh" onclick="crearPieza('x-horizontal')">+ x (Horizontal)</button>
             </div>
 
             <div class="acciones-inferiores">
@@ -205,35 +213,31 @@
 
     <script>
         let retoActual = { base: {x:0, u:0}, altura: {x:0, u:0} };
-        const inventarioUsuario = { x2: 0, x: 0, uno: 0 };
         
-        // Coordenadas de origen ajustadas al escalado
         const offsetX = 50;
         const offsetY = 50;
-        const GRID_SIZE = 10; 
 
         function generarNuevoReto() {
             limpiarLienzo();
             retoActual.base.x = 1;
-            retoActual.base.u = Math.floor(Math.random() * 3) + 1; // 1 a 3
+            retoActual.base.u = Math.floor(Math.random() * 3) + 1; 
             retoActual.altura.x = 1;
-            retoActual.altura.u = Math.floor(Math.random() * 3) + 1; // 1 a 3
+            retoActual.altura.u = Math.floor(Math.random() * 3) + 1; 
 
             document.getElementById('texto-reto').textContent = `(x + ${retoActual.base.u}) · (x + ${retoActual.altura.u})`;
             dibujarGuiasDimension();
+            actualizarPolinomioConstruido();
         }
 
         function dibujarGuiasDimension() {
             const tablero = document.getElementById('tablero');
             tablero.querySelectorAll('.guia-dimension').forEach(g => g.remove());
 
-            // Guías de la BASE (Módulo x = 80px, Unidad = 30px)
             crearGuiaVisual(offsetX, offsetY - 25, 80, 20, "x");
             for(let i=0; i < retoActual.base.u; i++) {
                 crearGuiaVisual(offsetX + 80 + (i * 30), offsetY - 25, 30, 20, "1");
             }
 
-            // Guías de la ALTURA
             crearGuiaVisual(offsetX - 25, offsetY, 20, 80, "x");
             for(let i=0; i < retoActual.altura.u; i++) {
                 crearGuiaVisual(offsetX - 25, offsetY + 80 + (i * 30), 20, 30, "1");
@@ -256,28 +260,27 @@
             const nuevaPieza = document.createElement('div');
             nuevaPieza.classList.add('figura');
             
-            // Aparecen en la zona inferior derecha del canvas de forma segura
             nuevaPieza.style.left = "200px";
-            nuevaPieza.style.top = "260px";
+            nuevaPieza.style.top = "270px";
 
             if (tipo === 'x2') {
                 nuevaPieza.classList.add('f-x2');
                 nuevaPieza.innerHTML = 'x²';
-                inventarioUsuario.x2++;
-            } else if (tipo === 'x') {
+            } else if (tipo === 'x-vertical') {
                 nuevaPieza.classList.add('f-x'); 
                 nuevaPieza.innerHTML = 'x';
-                inventarioUsuario.x++;
-                // La rotación ahora se maneja de forma segura en asignarEventosArrastre para evitar conflictos con el touch
+            } else if (tipo === 'x-horizontal') {
+                nuevaPieza.classList.add('f-x-horizontal'); 
+                nuevaPieza.innerHTML = 'x';
             } else if (tipo === '1') {
                 nuevaPieza.classList.add('f-1');
                 nuevaPieza.innerHTML = '1';
-                inventarioUsuario.uno++;
             }
 
             asignarEventosArrastre(nuevaPieza);
             tablero.appendChild(nuevaPieza);
-            snapToGrid(nuevaPieza);
+            autoUbicarPieza(nuevaPieza);
+            actualizarPolinomioConstruido();
         }
 
         function asignarEventosArrastre(elemento) {
@@ -286,15 +289,13 @@
 
             function iniciarArrastre(e) {
                 e.preventDefault();
+                elemento.style.transition = "none";
+
                 let clienteX = e.clientX || e.touches[0].clientX;
                 let clienteY = e.clientY || e.touches[0].clientY;
 
                 let pos3 = clienteX;
                 let pos4 = clienteY;
-
-                // Guardamos la posición inicial para detectar si fue un "Tap" o un "Arrastre"
-                let inicioX = clienteX;
-                let inicioY = clienteY;
 
                 function arrastrando(ev) {
                     let curX = ev.clientX || ev.touches[0].clientX;
@@ -315,26 +316,8 @@
                     document.removeEventListener('mouseup', finalizarArrastre);
                     document.removeEventListener('touchend', finalizarArrastre);
                     
-                    snapToGrid(elemento);
-
-                    // CALCULAR SI FUE UN TAP (Rotar la pieza si es 'x')
-                    // Si la distancia recorrida es menor a 5 píxeles, se considera un toque estático
-                    let deltaX = Math.abs(pos3 - inicioX);
-                    let deltaY = Math.abs(pos4 - inicioY);
-
-                    if (deltaX < 5 && deltaY < 5) {
-                        if (elemento.classList.contains('f-x') || elemento.classList.contains('f-x-horizontal')) {
-                            if (elemento.classList.contains('f-x')) {
-                                elemento.classList.remove('f-x');
-                                elemento.classList.add('f-x-horizontal');
-                            } else {
-                                elemento.classList.remove('f-x-horizontal');
-                                elemento.classList.add('f-x');
-                            }
-                            // Reajustamos a la grilla tras cambiar las dimensiones físicas por rotación
-                            snapToGrid(elemento);
-                        }
-                    }
+                    elemento.style.transition = "top 0.2s ease, left 0.2s ease";
+                    autoUbicarPieza(elemento);
                 }
 
                 document.addEventListener('mousemove', arrastrando);
@@ -344,39 +327,114 @@
             }
         }
 
-        function snapToGrid(elemento) {
-            let snapLeft = Math.round(elemento.offsetLeft / GRID_SIZE) * GRID_SIZE;
-            let snapTop = Math.round(elemento.offsetTop / GRID_SIZE) * GRID_SIZE;
+        function autoUbicarPieza(elemento) {
+            const figuras = Array.from(document.getElementById('tablero').querySelectorAll('.figura'));
+            let posicionesValidas = [];
 
-            const maxLeft = elemento.parentElement.clientWidth - elemento.clientWidth;
-            const maxTop = elemento.parentElement.clientHeight - elemento.clientHeight;
+            if (elemento.classList.contains('f-x2')) {
+                posicionesValidas.push({ x: offsetX, y: offsetY });
+            } 
+            else if (elemento.classList.contains('f-x')) {
+                for (let i = 0; i < retoActual.base.u; i++) {
+                    posicionesValidas.push({ x: offsetX + 80 + (i * 30), y: offsetY });
+                }
+            } 
+            else if (elemento.classList.contains('f-x-horizontal')) {
+                for (let i = 0; i < retoActual.altura.u; i++) {
+                    posicionesValidas.push({ x: offsetX, y: offsetY + 80 + (i * 30) });
+                }
+            } 
+            else if (elemento.classList.contains('f-1')) {
+                for (let i = 0; i < retoActual.base.u; i++) {
+                    for (let j = 0; j < retoActual.altura.u; j++) {
+                        posicionesValidas.push({ 
+                            x: offsetX + 80 + (i * 30), 
+                            y: offsetY + 80 + (j * 30) 
+                        });
+                    }
+                }
+            }
 
-            elemento.style.left = Math.min(Math.max(0, snapLeft), maxLeft) + "px";
-            elemento.style.top = Math.min(Math.max(0, snapTop), maxTop) + "px";
+            let posicionesLibres = posicionesValidas.filter(pos => {
+                return !figuras.some(f => f !== elemento && Math.abs(f.offsetLeft - pos.x) < 5 && Math.abs(f.offsetTop - pos.y) < 5);
+            });
+
+            if (posicionesLibres.length > 0) {
+                let actualX = elemento.offsetLeft;
+                let actualY = elemento.offsetTop;
+                
+                posicionesLibres.sort((a, b) => {
+                    let distA = Math.pow(a.x - actualX, 2) + Math.pow(a.y - actualY, 2);
+                    let distB = Math.pow(b.x - actualX, 2) + Math.pow(b.y - actualY, 2);
+                    return distA - distB;
+                });
+
+                elemento.style.left = posicionesLibres[0].x + "px";
+                elemento.style.top = posicionesLibres[0].y + "px";
+            } else {
+                let snapLeft = Math.round(elemento.offsetLeft / 10) * 10;
+                let snapTop = Math.round(elemento.offsetTop / 10) * 10;
+                const maxLeft = elemento.parentElement.clientWidth - elemento.clientWidth;
+                const maxTop = elemento.parentElement.clientHeight - elemento.clientHeight;
+
+                elemento.style.left = Math.min(Math.max(0, snapLeft), maxLeft) + "px";
+                elemento.style.top = Math.min(Math.max(0, snapTop), maxTop) + "px";
+            }
+        }
+
+        function actualizarPolinomioConstruido() {
+            const figuras = document.getElementById('tablero').querySelectorAll('.figura');
+            let x2 = 0, x = 0, uno = 0;
+
+            figuras.forEach(f => {
+                if (f.classList.contains('f-x2')) x2++;
+                if (f.classList.contains('f-x') || f.classList.contains('f-x-horizontal')) x++;
+                if (f.classList.contains('f-1')) uno++;
+            });
+
+            let partes = [];
+            if (x2 > 0) partes.push(x2 === 1 ? "x²" : `${x2}x²`);
+            if (x > 0) partes.push(x === 1 ? "x" : `${x}x`);
+            if (uno > 0) partes.push(`${uno}`);
+
+            document.getElementById('texto-polinomio').textContent = partes.length > 0 ? partes.join(" + ") : "0";
         }
 
         function verificarResultado() {
             if(retoActual.base.x === 0) return;
 
+            const figuras = document.getElementById('tablero').querySelectorAll('.figura');
+            let x2Colocadas = 0;
+            let xVerticalesColocadas = 0;
+            let xHorizontalesColocadas = 0;
+            let unosColocados = 0;
+
+            figuras.forEach(f => {
+                if (f.classList.contains('f-x2')) x2Colocadas++;
+                if (f.classList.contains('f-x')) xVerticalesColocadas++;
+                if (f.classList.contains('f-x-horizontal')) xHorizontalesColocadas++;
+                if (f.classList.contains('f-1')) unosColocados++;
+            });
+
             const x2Esperadas = 1;
-            const xEsperadas = retoActual.base.u + retoActual.altura.u;
+            const xVerticalesEsperadas = retoActual.base.u;
+            const xHorizontalesEsperadas = retoActual.altura.u;
             const unosEsperados = retoActual.base.u * retoActual.altura.u;
 
-            if (inventarioUsuario.x2 === x2Esperadas && 
-                inventarioUsuario.x === xEsperadas && 
-                inventarioUsuario.uno === unosEsperados) {
+            if (x2Colocadas === x2Esperadas && 
+                xVerticalesColocadas === xVerticalesEsperadas && 
+                xHorizontalesColocadas === xHorizontalesEsperadas && 
+                unosColocados === unosEsperados) {
                 
-                alert(`¡Excelente! Área correcta.\nResultado: x² + ${xEsperadas}x + ${unosEsperados}`);
+                alert(`¡Excelente! Área armada correctamente.\nResultado: x² + ${xVerticalesEsperadas + xHorizontalesEsperadas}x + ${unosEsperados}`);
             } else {
-                alert(`El área armada no coincide de forma exacta con las guías del reto.`);
+                alert(`El área armada no coincide de forma exacta con las guías del reto.\nRevisa la orientación de tus bloques 'x'.`);
             }
         }
 
         function limpiarLienzo() {
             document.getElementById('tablero').querySelectorAll('.figura').forEach(f => f.remove());
-            inventarioUsuario.x2 = 0;
-            inventarioUsuario.x = 0;
-            inventarioUsuario.uno = 0;
+            actualizarPolinomioConstruido();
         }
 
         window.onload = generarNuevoReto;
