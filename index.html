@@ -14,7 +14,7 @@
 
         * {
             box-sizing: border-box;
-            touch-action: manipulation; /* Optimiza clics en móvil */
+            touch-action: manipulation; /* Optimiza clics en móvil v2*/
         }
 
         body {
@@ -131,7 +131,7 @@
             background: white;
             background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
             background-size: 10px 10px;
-            height: 380px; /* Altura controlada para que quepa con el teclado/pantalla móvil */
+            height: 380px; /* Altura controlada para pantallas móviles */
             border: 2px solid #cbd5e1;
             border-radius: 8px;
             position: relative;
@@ -200,14 +200,14 @@
         </div>
 
         <div class="tablero-multiplicacion" id="tablero">
-            </div>
+        </div>
     </div>
 
     <script>
         let retoActual = { base: {x:0, u:0}, altura: {x:0, u:0} };
         const inventarioUsuario = { x2: 0, x: 0, uno: 0 };
         
-        // Coordenadas de origen ajustadas al nuevo escalado
+        // Coordenadas de origen ajustadas al escalado
         const offsetX = 50;
         const offsetY = 50;
         const GRID_SIZE = 10; 
@@ -268,18 +268,7 @@
                 nuevaPieza.classList.add('f-x'); 
                 nuevaPieza.innerHTML = 'x';
                 inventarioUsuario.x++;
-                
-                // En móvil el doble clic puede fallar, así que un toque común en la paleta enseña que se puede rotar
-                nuevaPieza.onclick = function() {
-                    if(this.classList.contains('f-x')) {
-                        this.classList.remove('f-x');
-                        this.classList.add('f-x-horizontal');
-                    } else {
-                        this.classList.remove('f-x-horizontal');
-                        this.classList.add('f-x');
-                    }
-                    snapToGrid(this);
-                };
+                // La rotación ahora se maneja de forma segura en asignarEventosArrastre para evitar conflictos con el touch
             } else if (tipo === '1') {
                 nuevaPieza.classList.add('f-1');
                 nuevaPieza.innerHTML = '1';
@@ -292,7 +281,6 @@
         }
 
         function asignarEventosArrastre(elemento) {
-            // Soporte Mouse (PC) y Soporte Touch (Móviles)
             elemento.addEventListener('mousedown', iniciarArrastre);
             elemento.addEventListener('touchstart', iniciarArrastre, { passive: false });
 
@@ -303,6 +291,10 @@
 
                 let pos3 = clienteX;
                 let pos4 = clienteY;
+
+                // Guardamos la posición inicial para detectar si fue un "Tap" o un "Arrastre"
+                let inicioX = clienteX;
+                let inicioY = clienteY;
 
                 function arrastrando(ev) {
                     let curX = ev.clientX || ev.touches[0].clientX;
@@ -324,6 +316,25 @@
                     document.removeEventListener('touchend', finalizarArrastre);
                     
                     snapToGrid(elemento);
+
+                    // CALCULAR SI FUE UN TAP (Rotar la pieza si es 'x')
+                    // Si la distancia recorrida es menor a 5 píxeles, se considera un toque estático
+                    let deltaX = Math.abs(pos3 - inicioX);
+                    let deltaY = Math.abs(pos4 - inicioY);
+
+                    if (deltaX < 5 && deltaY < 5) {
+                        if (elemento.classList.contains('f-x') || elemento.classList.contains('f-x-horizontal')) {
+                            if (elemento.classList.contains('f-x')) {
+                                elemento.classList.remove('f-x');
+                                elemento.classList.add('f-x-horizontal');
+                            } else {
+                                elemento.classList.remove('f-x-horizontal');
+                                elemento.classList.add('f-x');
+                            }
+                            // Reajustamos a la grilla tras cambiar las dimensiones físicas por rotación
+                            snapToGrid(elemento);
+                        }
+                    }
                 }
 
                 document.addEventListener('mousemove', arrastrando);
